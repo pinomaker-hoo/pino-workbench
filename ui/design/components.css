@@ -1,0 +1,272 @@
+/* Shared primitives. Feature geometry belongs in ../style.css. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  padding: var(--space-2) var(--space-3);
+}
+button,
+select,
+input:not([type="checkbox"]) {
+  min-height: var(--control-height);
+}
+button {
+  cursor: pointer;
+  white-space: nowrap;
+  font-weight: var(--weight-medium);
+}
+button:not(:disabled):hover {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+button.primary {
+  background: var(--color-action);
+  color: var(--color-on-action);
+  border-color: transparent;
+}
+button.primary:not(:disabled):hover {
+  background: var(--color-action-hover);
+}
+button.subtle {
+  background: transparent;
+}
+button.danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: transparent;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+input[type="checkbox"] {
+  accent-color: var(--color-action);
+}
+textarea {
+  resize: vertical;
+  width: 100%;
+  tab-size: 2;
+  font: var(--text-small) / var(--line-code) var(--font-mono);
+}
+input {
+  min-width: 0;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-weight: var(--weight-medium);
+}
+label small {
+  font-weight: var(--weight-regular);
+  color: var(--muted);
+}
+h2 {
+  font-size: var(--text-title);
+  margin: 0 0 var(--space-2);
+}
+p {
+  margin: var(--space-2) 0;
+}
+.brand {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.brand strong {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.brand small {
+  display: block;
+  color: var(--muted);
+  letter-spacing: 1.4px;
+  font-size: 9px;
+}
+.mark {
+  display: block;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.tab {
+  border: 0;
+  background: transparent;
+  padding: var(--space-2) var(--space-4);
+  color: var(--muted);
+}
+.tab.active,
+.tab[aria-selected="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.mono,
+pre {
+  font-family: var(--font-mono);
+}
+.check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.check input {
+  width: auto;
+}
+.hint {
+  font-size: var(--text-caption);
+  color: var(--muted);
+  line-height: var(--line-code);
+}
+.badge {
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-caption);
+  padding: var(--space-1) var(--space-2);
+  background: var(--soft);
+  color: var(--accent);
+  letter-spacing: 0;
+  font-weight: var(--weight-medium);
+}
+.passed {
+  color: var(--green);
+}
+.failed {
+  color: var(--red);
+}
+.skipped,
+.cancelled {
+  color: var(--muted);
+}
+.running {
+  color: var(--accent);
+}
+.badge.passed {
+  background: var(--color-success-bg);
+}
+.badge.failed {
+  background: var(--color-danger-bg);
+}
+.badge.skipped,
+.badge.cancelled {
+  background: var(--bg);
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+.stat strong {
+  display: block;
+  font-size: var(--text-metric);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.6px;
+}
+.stat span {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.progress {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  display: flex;
+  overflow: hidden;
+  margin: var(--space-3) 0;
+}
+.progress span {
+  height: 100%;
+}
+.progress .passed {
+  background: var(--green);
+}
+.progress .failed {
+  background: var(--red);
+}
+.progress .skipped {
+  background: var(--muted);
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  max-height: 360px;
+  overflow: auto;
+  font-size: var(--text-small);
+  line-height: var(--line-code);
+}
+.empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 28px;
+}
+.surface {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: var(--space-5);
+}
+.notice {
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+}
+.notice.error {
+  color: var(--red);
+  background: var(--color-danger-bg);
+  border-color: var(--red);
+}
+[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background var(--motion-fast) var(--ease-standard),
+      border-color var(--motion-fast) var(--ease-standard);
+  }
+}

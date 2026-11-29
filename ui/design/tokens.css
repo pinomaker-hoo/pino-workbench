@@ -1,0 +1,83 @@
+/* Pino Design System 1.0 — source of truth. Local assets only. */
+:root {
+  color-scheme: light dark;
+  --blue-50: #edf3ff;
+  --blue-600: #275fe1;
+  --blue-700: #1e4fc5;
+  --blue-300: #94b9ff;
+  --mint-500: #20b78a;
+  --ink-950: #131820;
+  --ink-900: #1c2430;
+  --ink-700: #3c485a;
+  --ink-500: #687588;
+  --ink-200: #dce3ed;
+  --ink-50: #f4f7fb;
+  --color-canvas: var(
+    --orca-background,
+    light-dark(var(--ink-50), var(--ink-950))
+  );
+  --color-text: var(--orca-foreground, light-dark(#202b3d, #edf2fa));
+  --color-surface: light-dark(#ffffff, var(--ink-900));
+  --color-muted: light-dark(#5b687c, #a7b5c9);
+  --color-border: light-dark(var(--ink-200), #354255);
+  --color-accent: light-dark(var(--blue-600), var(--blue-300));
+  --color-action: var(--blue-600);
+  --color-action-hover: var(--blue-700);
+  --color-on-action: #ffffff;
+  --color-selection: light-dark(var(--blue-50), #233754);
+  --color-success: light-dark(#11704b, #72dfb5);
+  --color-success-bg: light-dark(#e9f7ef, #16382d);
+  --color-danger: light-dark(#bb2c43, #ff99aa);
+  --color-danger-bg: light-dark(#fff0f2, #422431);
+  --color-warning: light-dark(#885900, #f3ce83);
+  --color-warning-bg: light-dark(#fff6df, #3a3120);
+  --color-focus: light-dark(var(--blue-600), var(--blue-300));
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --text-caption: 11px;
+  --text-small: 12px;
+  --text-body: 13px;
+  --text-label: 14px;
+  --text-title: 18px;
+  --text-metric: 24px;
+  --text-display: 32px;
+  --line-body: 1.55;
+  --line-code: 1.7;
+  --weight-regular: 400;
+  --weight-medium: 550;
+  --weight-semibold: 650;
+  --weight-bold: 750;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-sm: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-hero: 20px;
+  --radius-pill: 999px;
+  --control-height: 36px;
+  --control-height-compact: 30px;
+  --focus-width: 2px;
+  --motion-fast: 120ms;
+  --motion-enter: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-raised: 0 8px 30px light-dark(#1824380a, #00000024);
+  /* Compatibility aliases keep feature layouts independent of palette names. */
+  --bg: var(--color-canvas);
+  --fg: var(--color-text);
+  --surface: var(--color-surface);
+  --muted: var(--color-muted);
+  --border: var(--color-border);
+  --accent: var(--color-accent);
+  --soft: var(--color-selection);
+  --green: var(--color-success);
+  --red: var(--color-danger);
+  --amber: var(--color-warning);
+  font: var(--text-body) / var(--line-body) var(--font-sans);
+}

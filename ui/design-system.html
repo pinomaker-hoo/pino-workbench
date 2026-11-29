@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pino · Design System</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./design/specimen.css" />
+  </head>
+  <body class="specimen">
+    <header>
+      <a class="brand" href="./index.html"
+        ><img
+          class="mark"
+          src="../assets/brand/pino-mark.png"
+          alt=""
+          width="44"
+          height="44"
+        />
+        <div>
+          <strong>Pino Workbench</strong><small>DESIGN SYSTEM / 1.0</small>
+        </div></a
+      ><label class="theme-control"
+        >테마<select id="theme" aria-label="미리보기 테마">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </select></label
+      >
+    </header>
+    <main class="ds-main">
+      <section class="ds-hero">
+        <div>
+          <span class="eyebrow">PINO / FOUNDATIONS & COMPONENTS</span>
+          <h1>명확하게 보고,<br />확신하며 실행하세요.</h1>
+          <p>
+            API 요청부터 테스트 결과까지.<br />색상, 상태, 간격이 같은 언어로
+            이야기하는 작은 디자인 시스템.
+          </p>
+          <div class="row">
+            <span class="badge">Local first</span
+            ><span class="badge passed">Clear by design</span>
+          </div>
+        </div>
+        <div class="logo-stage">
+          <img
+            src="../assets/brand/pino-mark.png"
+            alt="Pino 로고: 파란 P와 민트 실행 화살표"
+          /><span>THE PINO MARK</span>
+        </div>
+      </section>
+      <nav class="ds-nav" aria-label="디자인 시스템 섹션">
+        <a href="#brand">01 Brand</a><a href="#colors">02 Color</a
+        ><a href="#type">03 Type & Space</a><a href="#controls">04 Controls</a
+        ><a href="#feedback">05 Feedback</a><a href="#data">06 Data</a>
+      </nav>
+      <section id="brand" class="ds-section">
+        <div class="ds-title">
+          <span>01</span>
+          <div>
+            <h2>한 번의 실행, 선명한 신호</h2>
+            <p>
+              P의 곡선 안에 실행 화살표를 담았습니다. 파랑은 행동, 민트는 진행과
+              검증을 나타냅니다.
+            </p>
+          </div>
+        </div>
+        <div class="ds-grid">
+          <div class="surface">
+            <h3>Mark sizes</h3>
+            <div class="logo-sizes">
+              <img
+                width="24"
+                height="24"
+                src="../assets/brand/pino-mark.png"
+                alt="24px 로고"
+              /><img
+                width="40"
+                height="40"
+                src="../assets/brand/pino-mark.png"
+                alt="40px 로고"
+              /><img
+                width="64"
+                height="64"
+                src="../assets/brand/pino-mark.png"
+                alt="64px 로고"
+              /><img
+                width="96"
+                height="96"
+                src="../assets/brand/pino-mark.png"
+                alt="96px 로고"
+              />
+            </div>
+            <p class="hint">
+              화면 기본 44px · 최소 24px · 표시 영역 주위 25% 여백 · 비율 유지
+            </p>
+          </div>
+          <div class="surface">
+            <h3>Wordmark lockup</h3>
+            <div class="brand lockup">
+              <img class="mark" src="../assets/brand/pino-mark.png" alt="" />
+              <div>
+                <strong>Pino Workbench</strong
+                ><small>LOCAL API & TESTING</small>
+              </div>
+            </div>
+            <p class="hint">
+              로고를 변형하거나 재색칠하지 않습니다. 글자는 시스템 서체로
+              선명하게 렌더링합니다.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="colors" class="ds-section">
+        <div class="ds-title">
+          <span>02</span>
+          <div>
+            <h2>의미로 선택하는 색상</h2>
+            <p>
+              기능 코드는 색상값 대신 semantic token을 사용합니다. 테마를 바꾸면
+              아래 값도 함께 바뀝니다.
+            </p>
+          </div>
+        </div>
+        <div id="color-grid" class="color-grid"></div>
+      </section>
+      <section id="type" class="ds-section">
+        <div class="ds-title">
+          <span>03</span>
+          <div>
+            <h2>읽기 쉬운 밀도</h2>
+            <p>
+              시스템 서체, 4px 기반 간격, 긴 로그를 위한 독립적인 코드 서체.
+            </p>
+          </div>
+        </div>
+        <div class="ds-grid">
+          <div class="surface">
+            <div class="type-display">Test with confidence.</div>
+            <div class="type-title">테스트 결과를 한눈에</div>
+            <div class="type-body">요청을 실행하고 실제 응답을 확인합니다.</div>
+            <div class="hint">보조 설명과 시간 정보 · 11px</div>
+            <pre>
+GET {{baseUrl}}/orders
+expect(response.status).toBe(200)</pre
+            >
+            <p class="hint">
+              Display 32 / Title 18 / Body 13 / Caption 11 / Code 12
+            </p>
+          </div>
+          <div class="surface">
+            <h3>Space & Radius</h3>
+            <div id="space-scale"></div>
+            <div class="radius-scale">
+              <span style="border-radius: var(--radius-sm)">6</span
+              ><span style="border-radius: var(--radius-control)">8</span
+              ><span style="border-radius: var(--radius-card)">12</span
+              ><span style="border-radius: var(--radius-hero)">20</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="controls" class="ds-section">
+        <div class="ds-title">
+          <span>04</span>
+          <div>
+            <h2>다음 행동이 보이는 컨트롤</h2>
+            <p>
+              Primary는 한 영역에 하나. 삭제는 danger, 보조 행동은 neutral 또는
+              subtle.
+            </p>
+          </div>
+        </div>
+        <div class="ds-grid">
+          <div class="surface">
+            <h3>Buttons · 36px</h3>
+            <div class="demo-row">
+              <button class="primary" data-demo="시나리오 실행">
+                ▶ 시나리오 실행</button
+              ><button data-demo="저장">저장</button
+              ><button class="subtle" data-demo="취소">취소</button
+              ><button class="danger" data-demo="삭제">삭제</button
+              ><button disabled>실행 중…</button>
+            </div>
+            <p id="demo-result" role="status" class="hint">
+              버튼을 눌러 상태 피드백을 확인하세요. 실제 API는 호출하지
+              않습니다.
+            </p>
+            <h3>Tabs</h3>
+            <div role="tablist" aria-label="탭 예시">
+              <button class="tab" role="tab" aria-selected="true">API</button
+              ><button class="tab" role="tab" aria-selected="false">
+                Tests</button
+              ><button class="tab" role="tab" aria-selected="false">
+                환경변수
+              </button>
+            </div>
+          </div>
+          <div class="surface form-demo">
+            <label
+              >요청 URL<input
+                value="{{baseUrl}}/orders"
+                spellcheck="false" /></label
+            ><label
+              >환경<select>
+                <option>Local development</option>
+                <option>Staging</option>
+              </select></label
+            ><label
+              >오류 입력<input
+                aria-invalid="true"
+                aria-describedby="sample-error"
+                value="{ invalid json" /></label
+            ><small id="sample-error" class="failed"
+              >올바른 JSON 형식으로 입력하세요.</small
+            ><label class="check"
+              ><input type="checkbox" checked />실패 시 다음 요청 중단</label
+            >
+          </div>
+        </div>
+      </section>
+      <section id="feedback" class="ds-section">
+        <div class="ds-title">
+          <span>05</span>
+          <div>
+            <h2>색상에만 의존하지 않는 상태</h2>
+            <p>
+              텍스트와 기호를 함께 표시합니다. 오류는 원인과 다음 행동을
+              설명합니다.
+            </p>
+          </div>
+        </div>
+        <div class="ds-grid">
+          <div class="surface">
+            <div class="demo-row">
+              <span class="badge passed">✓ 통과</span
+              ><span class="badge failed">× 실패</span
+              ><span class="badge running">◌ 실행 중</span
+              ><span class="badge skipped">— 건너뜀</span
+              ><span class="badge cancelled">■ 중지</span>
+            </div>
+            <div class="notice">
+              환경을 저장했습니다. 다음 요청부터 적용됩니다.
+            </div>
+            <div class="notice error">
+              token 변수가 없습니다. 환경변수에서 값을 설정하거나 로그인 단계를
+              먼저 실행하세요.
+            </div>
+          </div>
+          <div class="surface empty">
+            <span class="empty-icon">↗</span>
+            <h2>첫 시나리오를 만드세요</h2>
+            <p>요청 하나부터 시작해도 좋습니다.</p>
+            <button class="primary" data-demo="새 시나리오">
+              + 시나리오 만들기
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="data" class="ds-section">
+        <div class="ds-title">
+          <span>06</span>
+          <div>
+            <h2>결과를 판단할 수 있는 정보</h2>
+            <p>
+              아래 수치는 컴포넌트 예시입니다. 실제 앱은 러너의 구조화된 결과만
+              표시합니다.
+            </p>
+          </div>
+        </div>
+        <div class="surface">
+          <div class="stats">
+            <div class="stat passed"><strong>24</strong><span>통과</span></div>
+            <div class="stat failed"><strong>2</strong><span>실패</span></div>
+            <div class="stat skipped">
+              <strong>1</strong><span>건너뜀</span>
+            </div>
+            <div class="stat"><strong>1.8s</strong><span>전체 시간</span></div>
+          </div>
+          <div
+            class="progress"
+            aria-label="예시: 24개 통과, 2개 실패, 1개 건너뜀"
+          >
+            <span class="passed" style="width: 89%"></span
+            ><span class="failed" style="width: 7%"></span
+            ><span class="skipped" style="width: 4%"></span>
+          </div>
+          <div class="failure-diff">
+            <div class="passed">
+              <small>EXPECTED</small><code>201 Created</code>
+            </div>
+            <div class="failed">
+              <small>ACTUAL</small><code>400 Bad Request</code>
+            </div>
+          </div>
+        </div>
+      </section>
+      <footer class="ds-footer">
+        <span
+          >Pino Design System 1.0 · 토큰과 컴포넌트를 실제 앱과
+          공유합니다.</span
+        ><a href="./index.html">Workbench 열기 ↗</a>
+      </footer>
+    </main>
+    <script src="./design/specimen.mjs"></script>
+  </body>
+</html>

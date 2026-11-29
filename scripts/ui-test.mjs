@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import activate, { deactivate } from "../src/worker.mjs";
 const repo = fileURLToPath(new URL("../", import.meta.url)),
@@ -87,7 +87,9 @@ const server = http.createServer(async (req, res) => {
         ? "text/html"
         : file.endsWith(".css")
           ? "text/css"
-          : "text/javascript",
+          : file.endsWith(".png")
+            ? "image/png"
+            : "text/javascript",
     );
     res.end(data);
   } catch {
@@ -278,9 +280,94 @@ try {
     path: path.join(repo, "artifacts/tests-compact.png"),
     fullPage: true,
   });
+  await page.goto(
+    `http://127.0.0.1:${server.address().port}/ui/design-system.html`,
+  );
+  await page.setViewportSize({ width: 1180, height: 900 });
+  await expect(
+    page.getByRole("heading", { name: "명확하게 보고, 확신하며 실행하세요." }),
+  ).toBeVisible();
+  assert(
+    await page
+      .locator("img")
+      .evaluateAll((images) =>
+        images.every((i) => i.complete && i.naturalWidth > 0),
+      ),
+    "Brand assets must load",
+  );
+  await page
+    .getByRole("button", { name: "▶ 시나리오 실행", exact: true })
+    .click();
+  await expect(page.locator("#demo-result")).toContainText("시나리오 실행");
+  await page.getByRole("tab", { name: "API", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    page.getByRole("tab", { name: "Tests", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  for (const theme of ["light", "dark"]) {
+    await page.locator("#theme").selectOption(theme);
+    const contrast = await page.evaluate(() => {
+      const rgb = (v) =>
+        v
+          .match(/[\d.]+/g)
+          .slice(0, 3)
+          .map(Number);
+      const luminance = (v) =>
+        rgb(v)
+          .map((x) => {
+            x /= 255;
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+          })
+          .reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const probe = document.createElement("span");
+      document.body.append(probe);
+      const scores = [];
+      for (const [fg, bg] of [
+        ["--color-text", "--color-surface"],
+        ["--color-muted", "--color-surface"],
+        ["--color-on-action", "--color-action"],
+        ["--color-success", "--color-success-bg"],
+        ["--color-danger", "--color-danger-bg"],
+      ]) {
+        probe.style.color = `var(${fg})`;
+        probe.style.backgroundColor = `var(${bg})`;
+        const computed = getComputedStyle(probe),
+          a = luminance(computed.color),
+          b = luminance(computed.backgroundColor);
+        scores.push({
+          fg,
+          ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+        });
+      }
+      probe.remove();
+      return scores;
+    });
+    for (const c of contrast)
+      assert(c.ratio >= 4.5, `${theme} ${c.fg}: ${c.ratio} contrast`);
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.finished)),
+    );
+    await page.screenshot({
+      path: path.join(repo, `artifacts/design-system-${theme}.png`),
+      fullPage: true,
+    });
+  }
+  for (const width of [720, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      `Design system overflow at ${width}`,
+    );
+  }
+  await page.goto(pathToFileURL(path.join(repo, "ui/design-system.html")).href);
+  await page.locator("#theme").selectOption("dark");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator(".color-card small").first()).not.toHaveText("");
   assert.deepEqual(errors, []);
   console.log(
-    "UI: API chain, save/reload, validation, secrets, export, cancel, test discovery/all/selected/failed rerun, source, filters, light/dark and 360/480/720/1180px passed. Orca host storage/editor boundary mocked.",
+    "UI: API chain, save/reload, validation, secrets, export, cancel, test discovery/all/selected/failed rerun, source, filters, light/dark and 360/480/720/1180px passed. Design system assets, theme switching, keyboard tabs and text contrast also passed. Orca host storage/editor boundary mocked.",
   );
 } finally {
   deactivate();
