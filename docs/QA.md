@@ -21,7 +21,7 @@ installed Go, Chromium. No company services or user credentials accessed.
 | PROCESS-01  | Cancel and timeout end spawned process                                                      | Process integration                                                                                                                 |
 | UI-03       | 1180/720/480/360px no horizontal page overflow; light/dark captures                         | Chromium + screenshot inspection                                                                                                    |
 | HOST-01     | Manifest against official v1.4.274 JSON Schema, source syntax                               | Local validation                                                                                                                    |
-| HOST-02     | Real Orca panel load, install permissions and OS keychain                                   | **Blocked:** Orca 1.4.281 installed; auto-approval rejected trusted worker/secrets/workspace grants, awaiting explicit user consent |
+| HOST-02     | Real Orca panel load, install permissions and OS keychain                                   | **Passed on macOS Orca 1.4.281:** explicitly approved, loaded, rendered without errors; fixture secret/API/Jest worker smoke passed |
 | PLATFORM-01 | Windows real UI, cancellation, keychain and runners                                         | **Not run locally:** Windows CI configured                                                                                          |
 
 Commands: `npm run check`, `npm test`, `npm run test:ui`. UI captures are under ignored `artifacts/`.
@@ -30,8 +30,18 @@ as installing and running the plugin in Orca. On 2026-11-29, actual Orca 1.4.281
 
 Final local result: official JSON Schema + syntax passed; 13 integration tests passed;
 Chromium workflow suite passed at 1180/720/480/360px, including environment switching
-and secret isolation. The Orca host and Windows limitations above remain.
+and secret isolation. Windows GUI verification remains separate from CI.
 
 Design system 1.0: actual generated alpha PNG loads, light/dark semantic token pairs meet
 4.5:1 text contrast, keyboard tabs and demo buttons work, and gallery fits 360px.
 The gallery and app share tokens/components; screenshots were visually inspected.
+
+## Real Orca integration
+
+After explicit user approval on 2026-11-29, `plugin dev load` succeeded on Orca 1.4.281.
+`plugin shot` captured the actual HTML panel with `errors: []`; `plugin logs` was empty.
+The real worker completed a two-step localhost API scenario using a fixture secret stored via
+Orca secrets, masked captured/secret values, discovered a test file and executed an actual Jest case.
+The fixture secret and temporary project were removed, and the prior project was restored.
+`npm run test:orca` reproduces this check after the package has been explicitly approved and loaded.
+`plugin check` validates the manifest but does not render HTML panels; the shot supplies that evidence.

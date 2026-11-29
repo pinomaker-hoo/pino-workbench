@@ -19,6 +19,6 @@ Read README.md and docs/DESIGN_SYSTEM.md before editing.
 - Preserve drafts on invalid input. Reject saving over externally modified files.
 - npm run check; npm test; npm run test:ui. The latter needs Playwright Chromium.
 - UI tests replace only the Orca host boundary; do not claim actual Orca/keychain integration from them.
-- On 2026-11-29 Orca 1.4.281 passed package validation/inspection. Actual worker approval is pending user consent after an automatic approval rejection. Do not bypass it.
+- On 2026-11-29 the user explicitly authorized the plugin grants. Orca 1.4.281 dev-load, actual panel capture and real worker API/secret/Jest smoke passed. Never claim Windows GUI verification from CI.
 - Package with npm run package and load dist/pino-workbench, never the development root containing node_modules.
 - Design source of truth: ui/design/tokens.css and components.css. Keep ui/design-system.html using the same components.
