@@ -14,7 +14,8 @@
     "test:ui": "node scripts/ui-test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "package": "node scripts/package.mjs"
+    "package": "node scripts/package.mjs",
+    "test:orca": "node scripts/orca-smoke.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1",
