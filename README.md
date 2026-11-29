@@ -1,131 +1,121 @@
-<p align="center"><img src="assets/icon.png" width="120" alt="Pino Workbench pine logo"></p>
-
 # Pino Workbench
 
-**웹 기술 없이 만든 Go 데스크톱 작업 공간.** Windows와 macOS를 대상으로 하며, UI는 Fyne 위젯으로 직접 그립니다. Electron, React, Node.js, HTML/CSS, WebView를 사용하지 않습니다. 별도의 Pino 서버나 계정도 필요 없습니다.
+**Orca용 로컬 API 시나리오 테스터 + 테스트 코드 탐색기.**
 
-사용자가 설정한 MCP 서버에서 Jira·Confluence 맥락을 모으고, API 시나리오를 로컬에서 실행·검증·공유합니다. MIT 라이선스의 초기 프로토타입입니다.
+Go/Fyne·Flutter 독립 앱을 폐기하고 Orca 플러그인으로 다시 구현했습니다.
+별도 Pino 서버·계정·클라우드는 없습니다. HTTP 요청과 테스트 프로세스는 사용자 컴퓨터에서 실행합니다.
+UI는 Orca의 격리된 HTML 패널, 실행 엔진은 Node 워커이며 런타임 npm 의존성이 없습니다.
 
-## 실행
+## 기능
 
-Go 1.26.1 이상과 플랫폼 C 개발 도구가 필요합니다.
+- **API**: GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS, URL·헤더·텍스트/JSON 본문, 단일 요청 실행.
+- **시나리오**: 요청 추가·삭제·순서 변경, 순차 실행, 응답 JSON 값 추출, 다음 요청에 변수 전달, 실패 시 중단/계속, 취소.
+- **검증**: HTTP 상태·JSON 필드·응답 헤더에 `equals`, `exists`, `contains`. 검증이 없으면 2xx를 성공으로 처리합니다.
+- **환경**: local/dev/staging 등 사용자 정의 환경, `{{baseUrl}}` 치환, 환경별 로컬 비밀값. 비밀값 > 공유 변수 순서로 적용합니다.
+- **Tests**: Jest·Vitest·Go 테스트 파일/케이스 후보 탐색, 소스 보기, 파일·케이스·전체 실행, 실패 케이스 재실행, 실행 중지.
+- **결과**: 통과/실패/건너뜀, 실행 시간 막대, 실패의 예상값·실제값과 스택, 소스 줄 표시, 커버리지 막대.
+- **공유**: `.pino/collection.json`을 Git에 커밋하거나 JSON으로 가져오기/내보내기. 비밀값과 실행 결과는 이 파일에 저장하지 않습니다.
 
-- **macOS:** Xcode Command Line Tools (`xcode-select --install`).
-- **Windows:** MSYS2/MinGW-w64 GCC를 설치하고 `gcc`가 PATH에서 실행되도록 설정하세요.
-- Git 저장소 기능에는 Git이 필요합니다. 연결할 MCP 서버와 AI CLI는 사용자가 별도로 설치·인증합니다.
+## 설치
 
-```sh
-go mod download
-go run ./cmd/pino
-```
+**Orca 1.4.274 이상**이 필요합니다. 사용한 API가 포함된 공개 릴리스 기준으로 최소 버전을 보수적으로 고정했습니다.
+2026-11-29 개발 컴퓨터의 Orca 1.4.281에서 배포 패키지 검증·권한 목록 검사를 통과했습니다.
+실제 실행 승인은 자동 승인 심사에서 거절되어 사용자 승인 후 진행해야 합니다.
 
-```sh
-go build -trimpath -o build/ ./cmd/pino
-go vet ./...
-go test ./...
-go test -race ./internal/model ./internal/vault ./internal/runner ./internal/connectors
-```
+1. 이 저장소를 받은 뒤 `npm run package`로 `dist/pino-workbench`를 만듭니다. 패키징에는 Node만 필요하며 의존성 설치나 컴파일은 필요 없습니다. 개발 폴더의 `node_modules`는 Orca 설치 대상에 포함하지 않습니다.
+2. Orca에서 로컬 프로젝트를 연 상태로 플러그인 개발 폴더를 로드합니다.
 
-Windows GUI 배포 실행 파일은 콘솔 창 없이 빌드할 수 있습니다.
+   ```sh
+   orca plugin validate /absolute/path/to/pino-workbenth/dist/pino-workbench --json
+   orca plugin dev load /absolute/path/to/pino-workbenth/dist/pino-workbench --json
+   ```
 
-```powershell
-go build -trimpath -ldflags="-H=windowsgui" -o build/pino.exe ./cmd/pino
-```
+3. Orca가 보여주는 권한 검토 화면에서 로컬 코드 실행과 저장소 접근을 승인합니다. 승인 절차는 Orca 버전의 안내를 따르세요.
+4. 오른쪽 패널에서 **Pino Workbench**를 열고 **현재 프로젝트** 또는 폴더 경로 입력으로 테스트할 저장소를 연결합니다.
 
-macOS 앱 번들:
+Orca 플러그인은 `trusted-worker` 권한으로 HTTP 요청·프로젝트 파일 읽기/쓰기·로컬 테스트 프로세스 실행을 수행합니다. 프로젝트 연결/탐색/저장만으로 테스트를 실행하지 않습니다. **실행 버튼을 누르면 해당 프로젝트의 테스트 코드와 설정이 실행됩니다.**
 
-```sh
-go build -trimpath -o build/pino ./cmd/pino
-go run fyne.io/tools/cmd/fyne@v1.7.4 package --os darwin --exe build/pino --name "Pino Workbench" --app-id dev.pino.workbench --app-version 0.2.0 --icon assets/icon.png
-```
+Git URL 설치 및 디렉터리 배포는 [공식 가이드](https://github.com/stablyai/orca/blob/v1.4.274/docs/reference/plugin-authoring.md)를 따릅니다. 로컬 커밋과 별개로 GitHub 배포·버전 태그 발행은 수행하지 않았습니다.
 
-배포 서명·Apple notarization·자동 업데이트는 아직 구성하지 않았습니다. Windows는 Windows 빌드 환경에서 검증해야 합니다. CI에 macOS/Windows 네이티브 빌드와 테스트를 설정했습니다. Fyne 빌드는 CGO 및 플랫폼 라이브러리를 사용하므로 일반 Go CLI처럼 타깃 환경 변수만 바꿔 크로스 컴파일할 수 있는 것은 아닙니다.
+## API 사용 예
 
-## 업무 맥락
+1. 시나리오를 추가하고 `POST {{baseUrl}}/login`을 작성합니다.
+2. 헤더에 `{"Content-Type":"application/json"}`, 본문에 필요한 JSON을 입력합니다. 문자열 변수는 텍스트로 치환되므로 JSON 이스케이프가 필요한 값은 직접 유효한 JSON으로 작성하세요.
+3. **응답 추출**에 `{"token":"$.accessToken"}`을 입력합니다.
+4. 다음 요청의 헤더에 `{"Authorization":"Bearer {{token}}"}`을 입력합니다.
+5. **검증**에 아래 JSON을 입력하고 시나리오를 실행합니다.
 
-- 처음 실행하면 명확히 표시된 데모 이슈와 문서가 나옵니다.
-- **서비스 연결**에서 Jira와 Confluence의 MCP 설정을 저장합니다.
-- **업무 공간**에서 Jira JQL, Confluence 검색어로 자료를 가져옵니다. 최대 50개를 표시합니다.
-- 이슈와 참고 문서를 선택하여 원문 링크·내보낸 시각을 포함한 Markdown을 저장합니다.
-- 로컬 Git 저장소를 선택하면 실제 Git 루트를 검증하고 경로를 로컬 설정에 저장합니다.
+   ```json
+   [
+     { "type": "status", "op": "equals", "value": 200 },
+     { "type": "json", "path": "$.data.id", "op": "exists" },
+     {
+       "type": "header",
+       "path": "content-type",
+       "op": "contains",
+       "value": "application/json"
+     }
+   ]
+   ```
 
-외부 문서는 텍스트로 표시하며 명령으로 실행하지 않습니다. 검색 결과에 전체 본문이 없으면 별도 상세 조회는 아직 하지 않습니다.
+지원 경로: `$.data.id`, `items[0].id`, `$`. 전체 JSONPath 언어는 아닙니다.
+추출은 문자열·숫자·불리언만 지원하며 검증을 통과한 단계의 값만 다음 단계로 전달됩니다.
+단일 요청 실행 시 다른 요청에서 추출했던 값은 재사용하지 않습니다. 환경에 필요한 값을 설정하거나 전체 시나리오를 실행하세요.
 
-## 서비스별 MCP 연결
+환경 화면의 **공유 변수**는 평문 공유 설정입니다. 토큰·비밀번호는 **로컬 비밀값**에 넣으세요.
+로컬 비밀값은 프로젝트의 실제 경로 + 환경별로 구분되며 Orca `secrets` API의 OS 키 저장소 보호를 사용합니다. 보호가 불가능하면 저장을 거부합니다. 평문 대체 저장은 없습니다.
+저장된 비밀값, Authorization/Cookie 계열 헤더와 추출한 값은 응답·결과에서 마스킹합니다. 임의의 서버 응답에 포함된 미등록 비밀값까지 자동 판별하지는 않습니다.
 
-지원 프로필: Jira, Confluence, GitHub, Notion, Google, Claude, Codex.
+## 테스트 코드 UI
 
-1. **stdio:** 실행 파일과 JSON 명령 인자 배열을 설정합니다. 환경 변수/토큰은 인증 입력란에 넣습니다.
-2. **http:** Streamable HTTP MCP 주소를 설정합니다. 원격 주소는 HTTPS, localhost는 HTTP도 허용합니다. 인증 입력란에 `{"Authorization":"Bearer ..."}` 등의 헤더를 지정합니다.
-3. 인증 입력란의 **빈칸은 기존 값 유지**, **`{}`는 삭제**, 새 객체는 전체 교체입니다. 저장된 값은 다시 입력란에 표시하지 않고 키 이름만 보여줍니다.
-4. **로컬에 저장**만 누르면 명령을 실행하거나 네트워크에 접속하지 않습니다.
-5. **MCP 연결 테스트**는 저장한 설정으로 서버에 접속하여 도구 이름과 입력 스키마를 조회합니다. 명령·주소 변경 시 기존 인증 값을 자동 전달하지 않고 재입력을 요구합니다.
-6. Jira·Confluence는 읽기 전용 검색 도구, 인자, 결과 배열 경로를 지정합니다.
+- 테스트할 프로젝트에 Jest 또는 Vitest와 해당 프로젝트 의존성이 설치되어 있어야 합니다. 플러그인이 자동 설치하지 않습니다.
+- JS 테스트 실행에는 PATH의 `node`가 필요합니다. Node 22 LTS를 권장하며 `PINO_NODE_BINARY`로 실행 파일을 지정할 수 있습니다.
+- Go 테스트에는 PATH의 `go`가 필요하며 `go.mod`가 있는 모듈 루트를 연결합니다.
+- 탐색은 `.test.*`, `.spec.*`, `__tests__`의 JS/TS 및 `*_test.go`를 읽습니다. 정적인 `it/test` 이름과 Go 최상위 테스트는 **후보**입니다. 설정의 사용자 정의 glob, 매개변수·동적 테스트·중첩 이름은 러너 실행 결과가 정확한 기준입니다.
+- Jest/Vitest 후보를 선택하면 이름으로 필터링하므로 같은 이름의 케이스가 함께 실행될 수 있습니다. 실행 결과에서 선택하면 전체 이름을 정확히 매칭합니다.
+- Go 파일 선택은 해당 파일에서 찾은 최상위 테스트로 패키지를 필터링합니다. 서브테스트는 실제 실행 후 표시합니다.
+- Jest/Vitest는 실행 종료 후 JSON 보고서로 갱신하고, Go는 JSON 이벤트로 케이스별 진행을 갱신합니다. JS 러너 실행 중에는 전체 실행 상태·경과 시간을 표시합니다.
+- 커버리지는 실행 시 체크한 경우에만 수집합니다. Vitest는 프로젝트에 맞는 coverage provider가 필요합니다. Go는 패키지별 statement coverage입니다.
+- 컴파일·초기화 오류와 보고서 누락은 성공으로 처리하지 않습니다. 초기화 오류의 재실행은 전체/파일 실행을 사용하세요.
+- 코드 열기는 연결 폴더가 Orca의 로컬 workspace로 등록된 경우 가능합니다. 패널에서는 줄 번호와 주변 코드를 보여주며 Orca 에디터는 해당 파일을 엽니다.
 
-예: `search` 도구가 `jql`을 받으며 `{"issues":[...]}`를 반환한다면 도구 인자는 `{"jql":"{{query}}"}`, 배열 경로는 `issues`입니다. `data.results`처럼 중첩 경로를 사용할 수 있고 루트 배열은 빈 경로를 사용합니다. 서버마다 스키마가 다르므로 제공되는 도구 목록을 확인하세요.
+## 범위와 제한
 
-Jira는 `key`, `summary/title` 또는 `fields.summary`, 설명·상태·담당자 등의 일반적인 형식을 지원합니다. Confluence는 `id`, `title`, `text/content` 등을 지원합니다. 결과가 URL을 제공하지 않으면 원문 기본 주소로 링크를 만듭니다. 자연어 결과를 임의로 해석하지 않고 JSON 결과를 요구합니다.
+- Windows/macOS를 대상으로 한 Node 기반 구현입니다. macOS에서 실제 테스트 러너와 Chromium UI를 검증했고 Windows CI를 구성했습니다. Windows 및 최신 Orca 안에서의 실동작은 별도 확인이 필요합니다.
+- HTTP만 지원합니다. multipart 파일 업로드, WebSocket/gRPC, Postman Collection 포맷 호환, pre-request 스크립트, 브라우저 OAuth UI는 포함하지 않습니다.
+- HTTP redirect는 따라가지 않습니다. TLS 검증을 끄지 않습니다. 응답 최대 1 MB, 요청 제한 시간 100–120,000 ms입니다. 결과 미리보기는 2,000자, 상세 응답은 최대 16,000자입니다.
+- 테스트 실행은 120초 제한, 프로세스 출력 최대 8 MB입니다. 취소 시 macOS 프로세스 그룹 또는 Windows `taskkill /T`로 자식 프로세스도 종료합니다.
+- Orca 요청 크기 제한에 맞춰 컬렉션은 **40 KiB**, 결과 목록은 처음 **500개 케이스**를 표시합니다. 큰 프로젝트는 파일별로 실행하세요. 큰 탐색 결과는 오류와 함께 더 작은 루트 선택을 안내합니다.
+- 결과는 메모리에 최근 5회만 유지합니다. 앱/워커 재시작 시 사라집니다. 비밀값은 별도 보관되며 환경 삭제가 비밀값을 자동 삭제하지는 않습니다. 먼저 비밀값 목록에서 삭제하세요.
+- 프로젝트 루트 아래의 파일만 다루고 바깥을 향하는 심볼릭 링크를 거부합니다. 저장 시 파일 해시로 외부 변경을 감지하며, 충돌 시 프로젝트를 다시 연결해서 최신 내용을 불러옵니다.
+- 이전 독립 앱 데이터/설정을 자동 변환하거나 삭제하지 않습니다.
 
-GitHub·Notion·Google은 현재 MCP 설정 저장·도구 조회까지 지원합니다. AI 프로필은 실행 경로·인자·환경 변수 저장까지 지원합니다. **Claude·Codex 로그인은 설치된 CLI에서 사용자가 직접 진행**하며 Pino는 다른 앱의 로그인 정보를 복사하지 않습니다. AI 실행·내장 터미널, 브라우저 OAuth, 자동 토큰 갱신, 기존 SSE 서버는 아직 지원하지 않습니다.
-
-## API 시나리오
-
-**API 시나리오**에서 요청을 만들고 위·아래 버튼으로 순서를 바꿉니다. **현재 이슈 연결**로 Jira 이슈 키를 연결할 수 있습니다. Jira 자체를 수정하지는 않습니다.
-
-- HTTP 메서드·URL·헤더·본문 입력
-- 로컬 변수 `{{baseUrl}}`, `{{token}}` 치환
-- 응답 → 변수: `{"token":"token","userId":"data.id"}`
-- JSON 값 검증: `[{"path":"ok","equals":true}]`
-- 예상 상태 코드 검증, 첫 실패에서 중단, 실행 중 Stop
-- 실제 상태·시간·응답 본문 표시
-- Pino API JSON v1 파일 공유·가져오기
-
-URL/헤더/본문 변수 치환은 **원문 문자열 치환**입니다. JSON 본문에 따옴표 등을 포함한 값을 사용할 때는 적절히 이스케이프해야 합니다. 응답 경로는 `data.id`, `users.0.id` 형식이며 추출 값은 문자열·숫자·불리언이어야 합니다.
-
-공유 파일은 요청 정의·이슈 키만 포함합니다. **로컬 변수와 실행 결과는 공유하지 않습니다.** 직접 입력한 URL·헤더·본문·예상 값은 공유되므로 인증 값은 로컬 변수에 보관하세요. 알려진 로컬/추출 변수의 문자열은 실행 결과에서 가리지만 응답의 모든 민감한 데이터를 자동 판별하는 기능은 아닙니다.
-
-가져오기는 새로운 ID와 빈 로컬 변수로 저장하며 자동 실행하지 않습니다. 동료는 자기 환경의 변수를 입력한 뒤 실행할 수 있습니다. 현재 공유는 파일/Git 방식이며 팀 실시간 동기화나 Postman Collection 호환은 없습니다.
-
-제한: 시나리오당 30개 요청, 로컬 시나리오 100개, 요청당 15초, 응답 1 MB. 리디렉션은 자동으로 따라가지 않습니다. GET/HEAD 요청 본문, 쿠키 세션, multipart 업로드, 스크립트 실행, 클라이언트 인증서는 지원하지 않습니다. 실행 취소는 이미 서버에서 처리한 변경을 되돌리지 않습니다.
-
-## 로컬 보안 저장소
-
-- `os.UserConfigDir()/pino-workbench/vault.enc`에 설정·인증 값·시나리오·변수·저장소 경로를 **AES-256-GCM**으로 암호화하여 저장합니다.
-- 키는 macOS Keychain / Windows Credential Manager에 `dev.pino.workbench` 서비스로 저장합니다. 파일 옆에 평문 키를 두지 않습니다.
-- OS 키체인 접근이 실패하면 평문 모드로 전환하지 않습니다. 기존 파일을 보존하고 오류를 보여줍니다.
-- 저장은 잠금·임시 파일·원자적 교체를 사용합니다. 동일 설정 저장소로 앱 두 개를 동시에 실행하지 못하도록 파일 잠금을 둡니다.
-- 서비스/시나리오 삭제는 Pino에 저장한 해당 설정과 비밀 값을 삭제합니다. 외부 서버의 토큰 폐기나 AI CLI 로그아웃을 대신하지 않습니다.
-- 내보낸 Markdown과 공유 JSON은 사용자가 선택한 **평문 파일**입니다.
-- 원격 MCP/API를 실행하면 필요한 데이터는 사용자가 지정한 서버로 전송됩니다. 로컬 앱은 모든 외부 서비스가 오프라인이라는 의미는 아닙니다.
-
-### Electron 버전에서 전환
-
-웹 기반 구현은 소스와 빌드에서 제거했습니다. 이전 코드는 Git 이력에 남습니다. 기존 Electron `connections.enc` / `api-scenarios.enc`는 자동 변환·삭제하지 않습니다. 인증 설정은 새 앱에서 다시 입력하세요. 기존 **Pino API JSON v1 공유 파일은 가져올 수 있습니다.**
-
-## 구조
-
-```text
-cmd/pino/             네이티브 앱 진입점
-internal/ui/          Fyne 위젯, 화면, 작업 상태
-internal/model/       프로필·시나리오 모델, 공유 형식, 검증
-internal/vault/       OS 키체인과 AES-GCM 로컬 저장
-internal/connectors/  공식 Go MCP SDK, Jira/Confluence 변환, Git
-internal/runner/      net/http 순차 요청·검증·취소
-assets/               로고와 한글 폰트, 라이선스
-```
-
-로고는 [assets/icon.png](assets/icon.png)에 있습니다. 앱 아이콘에 적용했으며 자세한 설명과 폰트 출처는 [assets/README.md](assets/README.md)를 참고하세요. 앱은 MIT, 포함한 Noto Sans KR 폰트는 SIL OFL입니다.
-
-네이티브 창 확인용 명령은 사용자 키체인을 건드리지 않는 임시 저장소로 창을 띄우고 PNG를 저장한 뒤 종료합니다.
+## 개발 및 검증
 
 ```sh
-mkdir -p tmp
-go run ./cmd/pino --smoke-output tmp/native.png
-go run ./cmd/pino --smoke-output tmp/api.png --smoke-page api
+npm ci
+npm run check
+npm test
+npx playwright install chromium
+npm run test:ui
 ```
 
-## 현재 범위
+`npm test`는 localhost 서버, 실제 Jest 29.7·Vitest 2.1 및 Go 러너를 이용합니다. UI 테스트는 실제 HTML 패널과 실제 워커를 연결하고 **Orca 호스트의 저장소/키체인/에디터 경계만 테스트 어댑터로 대체**합니다. 실제 사용자 비밀값을 사용하지 않습니다.
 
-macOS 네이티브 빌드·실행, Go 단위/통합 테스트 및 Fyne 위젯 테스트로 검증합니다. 실제 회사 MCP 계정, OS 키체인 권한 정책, Windows 설치 환경은 별도 확인이 필요합니다. worktree·AI 실행·내장 터미널·diff·GitHub PR 생성·OAuth는 후속 개발 범위입니다.
+`artifacts/`에 API/Tests light·dark 및 작은 화면 캡처가 생성됩니다. 전체 검증 범위는 [QA 기록](docs/QA.md)을 참고하세요.
 
-[GitHub](https://github.com/pinomaker-hoo/pino-workbench) · [Fyne 문서](https://docs.fyne.io/) · [공식 MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk)
+```
+src/core/     요청 실행, 모델 검증, 프로젝트 저장, 프로세스 제어
+src/tests/    파일 탐색, Jest/Vitest/Go 결과 정규화
+src/worker.mjs  Orca 호스트·비밀값·실행 작업 관리
+ui/           네트워크 없는 격리 패널
+scripts/      공식 스키마 검사, 실제 워커 연결 UI 검증
+```
+
+MIT. Orca는 별도 프로젝트이며 이 플러그인은 공식 Orca 제품이 아닙니다.
+
+## 브랜드와 디자인 시스템
+
+[새 로고 PNG](assets/brand/pino-mark.png) · [디자인 시스템 카탈로그](ui/design-system.html) · [토큰·컴포넌트 규칙](docs/DESIGN_SYSTEM.md)
+
+카탈로그는 브라우저에서 직접 열 수 있습니다. 실제 앱과 색상·서체·버튼·상태 컴포넌트를 공유하며 Light/Dark/System 전환을 지원합니다. 로고 생성 프롬프트와 사용 규칙은 `assets/brand/README.md`에 보관합니다.
