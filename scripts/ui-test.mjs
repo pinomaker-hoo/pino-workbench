@@ -207,13 +207,46 @@ try {
     path: path.join(repo, "artifacts/api-light.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "내보내기", exact: true }).click();
+  await page
+    .getByRole("button", { name: "컬렉션 내보내기", exact: true })
+    .click();
   assert(
     !(await page.evaluate(() => window.__exported.data)).includes(
       "private-ui-secret",
     ),
   );
+  await page.locator("#scenario-name").fill("결제 시나리오 / 공유");
+  await page.locator("#export-scenario").click();
+  const exported = await page.evaluate(() => window.__exported);
+  const payload = JSON.parse(exported.data);
+  assert.equal(payload.scenario.name, "결제 시나리오 / 공유");
+  assert.equal(payload.scenario.steps.length, 2);
+  assert.equal(payload.environments, undefined);
+  assert(!exported.suggestedName.includes("/"));
+  const upload = {
+    name: "scenario.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(exported.data),
+  };
+  await page.locator("#scenario-name").fill("Checkout flow");
+  await page.locator("#scenario-file").setInputFiles(upload);
+  await expect(page.locator("#scenario option")).toHaveCount(2);
+  await expect(page.locator("#scenario-name")).toHaveValue(
+    payload.scenario.name,
+  );
+  await page
+    .locator("#scenario-file")
+    .setInputFiles({ ...upload, buffer: Buffer.from('{"version":99}') });
+  await expect(page.locator("#notice")).toContainText("Pino 시나리오 파일");
+  await expect(page.locator("#scenario option")).toHaveCount(2);
+  await page.locator("#scenario-file").setInputFiles(upload);
+  await expect(page.locator("#scenario option")).toHaveCount(3);
+  await page.locator("#save").click();
+  await expect(page.locator("#save-state")).not.toHaveText(
+    "저장하지 않은 변경사항",
+  );
   await page.reload();
+  await expect(page.locator("#scenario option")).toHaveCount(3);
   await expect(page.locator("#scenario-name")).toHaveValue("Checkout flow");
   // Single execution and cancellation do not need a prior scenario run.
   await page.locator("#url").fill(baseUrl + "/slow");

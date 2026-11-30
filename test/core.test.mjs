@@ -207,3 +207,58 @@ test("process cancellation and timeout end real child processes", async () => {
     "timed out",
   );
 });
+
+test("scenario files preserve titles/settings and append with isolated IDs", async () => {
+  const { serializeScenario, parseScenario, appendScenario, scenarioFilename } =
+    await import("../src/core/scenario-file.mjs");
+  const source = {
+    id: "original",
+    name: "결제 / 시나리오",
+    stopOnFailure: false,
+    steps: [
+      step("{{baseUrl}}/orders", {
+        name: "주문 생성",
+        method: "POST",
+        body: '{"id":"{{id}}"}',
+        headers: { Authorization: "Bearer {{token}}" },
+        captures: { id: "$.id" },
+        checks: [{ type: "status", value: 201 }],
+        timeoutMs: 3000,
+      }),
+    ],
+  };
+  const collection = blankCollection();
+  collection.scenarios.push(source);
+  const before = structuredClone(collection);
+  const parsed = parseScenario(serializeScenario(source));
+  assert.deepEqual(parsed, source);
+  const next = appendScenario(collection, parsed, "copy");
+  assert.deepEqual(collection, before);
+  assert.deepEqual(next.scenarios[1], { ...source, id: "copy" });
+  assert.deepEqual(next.environments, collection.environments);
+  next.scenarios[1].steps[0].name = "changed";
+  assert.equal(source.steps[0].name, "주문 생성");
+  assert.throws(() => appendScenario(collection, parsed, "original"));
+  assert.throws(() => parseScenario(JSON.stringify(collection)));
+  assert.throws(() => parseScenario('{"format":"pino-scenario","version":2}'));
+  assert.throws(() => serializeScenario({ ...source, steps: [] }));
+  assert.throws(() => serializeScenario({ ...source, stopOnFailure: "false" }));
+  assert.throws(() =>
+    appendScenario(
+      {
+        ...collection,
+        scenarios: Array.from({ length: 200 }, (_, i) => ({
+          ...source,
+          id: String(i),
+        })),
+      },
+      parsed,
+      "new",
+    ),
+  );
+  assert.equal(JSON.parse(serializeScenario(source)).environments, undefined);
+  assert.equal(
+    scenarioFilename(source.name),
+    "pino-결제 - 시나리오.scenario.json",
+  );
+});

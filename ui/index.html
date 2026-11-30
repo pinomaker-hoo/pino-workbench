@@ -55,13 +55,21 @@
           ><button id="add-scenario">+ 시나리오</button
           ><button id="delete-scenario" class="subtle">삭제</button>
           <div class="spacer"></div>
-          <button id="import">가져오기</button
+          <button id="import-scenario">시나리오 가져오기</button>
+          <input
+            id="scenario-file"
+            type="file"
+            accept="application/json,.json"
+            hidden
+          />
+          <button id="export-scenario">시나리오 내보내기</button>
+          <button id="import">컬렉션 가져오기</button
           ><input
             id="import-file"
             type="file"
             accept="application/json,.json"
             hidden
-          /><button id="export">내보내기</button
+          /><button id="export">컬렉션 내보내기</button
           ><button id="save" class="primary">저장</button>
         </div>
         <div class="split">

@@ -1,4 +1,10 @@
 import {
+  serializeScenario,
+  parseScenario,
+  appendScenario,
+  scenarioFilename,
+} from "../src/core/scenario-file.mjs";
+import {
   blankCollection,
   validateCollection,
   pairs,
@@ -374,6 +380,49 @@ bind("secret-list", "click", async (e) => {
     });
     await refreshSecrets();
   }
+});
+bind("import-scenario", "click", () => $("scenario-file").click());
+bind("scenario-file", "change", async () => {
+  const input = $("scenario-file"),
+    file = input.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 2_000_000)
+      throw new Error("최대 2 MB까지 가져올 수 있습니다.");
+    const imported = parseScenario(await file.text());
+    readDraft();
+    state.collection = appendScenario(
+      state.collection,
+      imported,
+      crypto.randomUUID(),
+    );
+    state.scenario = state.collection.scenarios.length - 1;
+    state.step = 0;
+    dirty();
+    renderApi();
+    notice(
+      `“${imported.name}” 시나리오를 추가했습니다. 저장을 눌러 프로젝트에 반영하세요. 환경변수는 현재 환경에서 설정하세요.`,
+    );
+  } finally {
+    input.value = "";
+  }
+});
+bind("export-scenario", "click", async () => {
+  if (!scenario()) throw new Error("내보낼 시나리오를 먼저 선택하세요.");
+  readDraft();
+  const data = serializeScenario(scenario());
+  if (!window.orca?.files?.saveAs)
+    throw new Error("Orca 데스크탑에서 내보내기를 사용하세요.");
+  const result = await window.orca.files.saveAs({
+    suggestedName: scenarioFilename(scenario().name),
+    mimeType: "application/json",
+    data,
+  });
+  notice(
+    result.status === "saved"
+      ? "시나리오를 내보냈습니다. 환경변수 값과 로컬 비밀값은 포함하지 않습니다."
+      : "내보내기를 취소했습니다.",
+  );
 });
 bind("import", "click", () => {
   $("import-file").click();
