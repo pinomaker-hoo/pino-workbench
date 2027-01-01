@@ -217,6 +217,38 @@ expect(response.status).toBe(200)</pre
               ><input type="checkbox" checked />실패 시 다음 요청 중단</label
             >
           </div>
+          <div class="surface">
+            <h2>키/값 편집과 메뉴</h2>
+            <div class="kv">
+              <div class="kv-row">
+                <input aria-label="예시 변수 이름" value="token" />
+                <input aria-label="예시 응답 경로" value="$.accessToken" />
+                <select aria-label="예시 추출값 표시">
+                  <option>자동</option>
+                  <option>숨김</option>
+                  <option>표시</option>
+                </select>
+                <button
+                  class="subtle"
+                  data-demo="항목 삭제"
+                  aria-label="예시 항목 삭제"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+            <div class="demo-row">
+              <button aria-busy="true" disabled>탐색 중…</button>
+              <details class="menu">
+                <summary aria-label="예시 메뉴">⋯</summary>
+                <div class="menu-items">
+                  <button data-demo="결과 내보내기">결과 내보내기</button>
+                  <hr />
+                  <button data-demo="컬렉션 가져오기">컬렉션 가져오기</button>
+                </div>
+              </details>
+            </div>
+          </div>
         </div>
       </section>
       <section id="feedback" class="ds-section">

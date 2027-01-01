@@ -9,6 +9,7 @@ export async function runProcess(
     onLine = () => {},
     timeoutMs = 120000,
     maxBytes = 8_000_000,
+    keepTail = false,
   } = {},
 ) {
   if (signal?.aborted)
@@ -57,13 +58,16 @@ export async function runProcess(
     };
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
+    // Runners with a separate report file may log freely; only the tail is kept.
+    const tail = (text) =>
+      keepTail && text.length > 400_000 ? text.slice(-200_000) : text;
     child.stdout.on("data", (chunk) => {
       bytes += Buffer.byteLength(chunk);
-      if (bytes > maxBytes) {
+      if (bytes > maxBytes && !keepTail) {
         stop("output limit exceeded");
         return;
       }
-      stdout += chunk;
+      stdout = tail(stdout + chunk);
       buffer += chunk;
       let p;
       while ((p = buffer.indexOf("\n")) >= 0) {
@@ -73,11 +77,11 @@ export async function runProcess(
     });
     child.stderr.on("data", (chunk) => {
       bytes += Buffer.byteLength(chunk);
-      if (bytes > maxBytes) {
+      if (bytes > maxBytes && !keepTail) {
         stop("output limit exceeded");
         return;
       }
-      stderr += chunk;
+      stderr = tail(stderr + chunk);
     });
     child.on("error", (error) => {
       cleanup();

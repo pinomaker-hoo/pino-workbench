@@ -18,12 +18,15 @@ export async function inside(root, file = ".") {
   const rel = path.relative(base, target);
   assert(
     !rel.startsWith(".." + path.sep) && rel !== ".." && !path.isAbsolute(rel),
-    "Path escapes project",
+    "프로젝트 밖의 경로는 사용할 수 없습니다.",
   );
   return target;
 }
 export async function discover(root, runner) {
-  assert(["jest", "vitest", "go"].includes(runner), "Unsupported runner");
+  assert(
+    ["jest", "vitest", "go"].includes(runner),
+    "지원하지 않는 러너입니다.",
+  );
   root = await realpath(root);
   const files = [];
   let visited = 0;
@@ -32,7 +35,7 @@ export async function discover(root, runner) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       if (++visited > 30000)
         throw new Error(
-          "Project scan exceeds 30,000 entries; choose a smaller project root",
+          "탐색 항목이 30,000개를 넘습니다. 더 작은 프로젝트 폴더를 연결하세요.",
         );
       if (entry.isSymbolicLink() || ignored.has(entry.name)) continue;
       const full = path.join(dir, entry.name);
@@ -76,7 +79,10 @@ export async function discover(root, runner) {
 }
 export async function sourceAt(root, file, line = 1) {
   const target = await inside(root, file);
-  assert((await stat(target)).size <= 1_000_000, "Source file exceeds 1 MB");
+  assert(
+    (await stat(target)).size <= 1_000_000,
+    "소스 파일이 1 MB를 넘습니다.",
+  );
   const lines = (await readFile(target, "utf8")).split("\n");
   line = Math.max(1, Number(line) || 1);
   const start = Math.max(1, line - 8);

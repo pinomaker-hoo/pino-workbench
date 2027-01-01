@@ -129,8 +129,11 @@ try {
   assert.equal(count, 2);
   assert(!JSON.stringify(api).includes("pino-fixture-access"));
   assert(!JSON.stringify(api).includes("pino-fixture-secret"));
-  const files = await rpc("tests.discover", { runner: "jest" });
+  const { files } = await rpc("tests.discover", { runner: "jest" });
   assert.equal(files.length, 1);
+  const report = await rpc("run.export", { id: api.id });
+  assert.equal(report.rows.length, 2);
+  assert(!/pino-fixture-(access|secret)/.test(JSON.stringify(report)));
   const tests = await finish({ kind: "tests", runner: "jest" });
   assert.equal(tests.state, "passed", JSON.stringify(tests));
   assert.equal(tests.cases.filter((c) => c.state === "passed").length, 1);
