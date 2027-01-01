@@ -1,4 +1,4 @@
-import { readFile, mkdtemp, rm, stat } from "node:fs/promises";
+import { readFile, mkdtemp, rm, stat, access } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -7,7 +7,10 @@ import { assert } from "../core/model.mjs";
 import { inside, discover } from "./explorer.mjs";
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function parseJS(report, root) {
-  assert(Array.isArray(report.testResults), "Invalid test runner JSON report");
+  assert(
+    Array.isArray(report.testResults),
+    "테스트 결과 보고서 형식이 올바르지 않습니다.",
+  );
   const cases = [];
   for (const suite of report.testResults) {
     const file = path
@@ -40,12 +43,13 @@ export function parseJS(report, root) {
         state: "failed",
         durationMs: 0,
         line: 1,
-        message: suite.message || "Suite failed before any test ran",
+        message:
+          suite.message || "테스트를 실행하기 전에 파일 초기화가 실패했습니다.",
       });
   }
   return cases;
 }
-export function goParser(files, moduleName) {
+export function goParser(files, moduleName, prefix = "") {
   const rows = new Map();
   return {
     push(line) {
@@ -69,7 +73,7 @@ export function goParser(files, moduleName) {
           f.cases.some((c) => c.name === e.Test.split("/")[0]),
       );
       const row = rows.get(id) ?? {
-        file: source?.file ?? "",
+        file: source ? path.posix.join(prefix, source.file) : "",
         package: e.Package,
         name: e.Test,
         group: e.Package,
@@ -95,6 +99,77 @@ export function goParser(files, moduleName) {
     },
   };
 }
+const exists = (file) =>
+  access(file).then(
+    () => true,
+    () => false,
+  );
+const extensions = ["js", "ts", "mjs", "mts", "cjs", "cts", "json"];
+async function packageSupport(dir, runner) {
+  if (runner === "go")
+    return (await exists(path.join(dir, "go.mod"))) ? "declared" : null;
+  const manifest = path.join(dir, "package.json");
+  let pkg = null;
+  try {
+    pkg = JSON.parse(await readFile(manifest, "utf8"));
+  } catch {
+    return null;
+  }
+  if (
+    pkg?.dependencies?.[runner] ||
+    pkg?.devDependencies?.[runner] ||
+    (runner === "jest" && pkg?.jest)
+  )
+    return "declared";
+  for (const ext of extensions)
+    if (await exists(path.join(dir, `${runner}.config.${ext}`)))
+      return "declared";
+  try {
+    createRequire(manifest).resolve(`${runner}/package.json`);
+    return "resolvable";
+  } catch {
+    return null;
+  }
+}
+/** Finds which package directory each target must run in, so monorepos work from the root. */
+export async function planTargets(root, runner, targets = []) {
+  assert(
+    ["jest", "vitest", "go"].includes(runner),
+    "지원하지 않는 러너입니다.",
+  );
+  root = await inside(root);
+  const cache = new Map();
+  const support = (dir) => {
+    if (!cache.has(dir)) cache.set(dir, packageSupport(dir, runner));
+    return cache.get(dir);
+  };
+  const packageFor = async (file) => {
+    let fallback = null;
+    for (let dir = path.dirname(file); ; dir = path.dirname(dir)) {
+      const found = await support(dir);
+      if (found === "declared") return dir;
+      if (found) fallback ??= dir;
+      if (dir === root || path.dirname(dir) === dir) return fallback;
+    }
+  };
+  if (targets.length)
+    return Promise.all(
+      targets.map(async (target) => ({
+        ...target,
+        cwd:
+          (target.file &&
+            (await packageFor(await inside(root, target.file)))) ||
+          root,
+      })),
+    );
+  if ((await support(root)) === "declared") return [{ cwd: root }];
+  const dirs = new Set();
+  for (const { file } of await discover(root, runner)) {
+    const dir = await packageFor(path.join(root, file));
+    if (dir) dirs.add(dir);
+  }
+  return dirs.size ? [...dirs].sort().map((cwd) => ({ cwd })) : [{ cwd: root }];
+}
 export async function runTests(
   root,
   runner,
@@ -107,10 +182,16 @@ export async function runTests(
     onUpdate = () => {},
     env = {},
     timeoutMs = 120000,
+    cwd,
   } = {},
 ) {
-  assert(["jest", "vitest", "go"].includes(runner), "Unsupported test runner");
+  assert(
+    ["jest", "vitest", "go"].includes(runner),
+    "지원하지 않는 러너입니다.",
+  );
   root = await inside(root);
+  cwd = cwd ? await inside(root, cwd) : root;
+  const prefix = path.relative(root, cwd).split(path.sep).join("/");
   const selected = file ? await inside(root, file) : null;
   const temp = await mkdtemp(path.join(tmpdir(), "pino-test-"));
   const output = path.join(temp, "report.json");
@@ -120,10 +201,10 @@ export async function runTests(
     let command, args, parser;
     if (runner === "go") {
       const moduleName = (
-        await readFile(path.join(root, "go.mod"), "utf8")
+        await readFile(path.join(cwd, "go.mod"), "utf8").catch(() => "")
       ).match(/^module\s+(\S+)/m)?.[1];
-      assert(moduleName, "Go module root required");
-      parser = goParser(await discover(root, "go"), moduleName);
+      assert(moduleName, "go.mod가 있는 Go 모듈 폴더가 필요합니다.");
+      parser = goParser(await discover(cwd, "go"), moduleName, prefix);
       command = "go";
       args = ["test", "-json", "-count=1"];
       if (coverage) args.push("-cover");
@@ -136,11 +217,14 @@ export async function runTests(
             .join("/"),
         );
       else if (selected) {
-        const files = await discover(root, "go");
+        const files = await discover(cwd, "go");
         const cases =
-          files.find((f) => path.resolve(root, f.file) === selected)?.cases ??
+          files.find((f) => path.resolve(cwd, f.file) === selected)?.cases ??
           [];
-        assert(cases.length, "No top-level tests found in selected Go file");
+        assert(
+          cases.length,
+          "선택한 Go 파일에서 최상위 테스트를 찾지 못했습니다.",
+        );
         args.push(
           "-run",
           "^(" + cases.map((c) => escape(c.name)).join("|") + ")$",
@@ -150,25 +234,25 @@ export async function runTests(
         selected
           ? "./" +
               path
-                .relative(root, path.dirname(selected))
+                .relative(cwd, path.dirname(selected))
                 .split(path.sep)
                 .join("/")
           : "./...",
       );
     } else {
-      const require = createRequire(path.join(root, "package.json"));
+      const require = createRequire(path.join(cwd, "package.json"));
       let pkg;
       try {
         pkg = require.resolve(`${runner}/package.json`);
       } catch {
         throw new Error(
-          `${runner} is not installed in this project. Install project dependencies first.`,
+          `${prefix || "프로젝트 루트"}에 ${runner}가 설치되어 있지 않습니다. 의존성을 설치하거나 다른 러너를 선택하세요.`,
         );
       }
       const metadata = JSON.parse(await readFile(pkg, "utf8"));
       const bin =
         typeof metadata.bin === "string" ? metadata.bin : metadata.bin[runner];
-      assert(bin, `Cannot locate ${runner} executable`);
+      assert(bin, `${runner} 실행 파일을 찾을 수 없습니다.`);
       command = process.env.PINO_NODE_BINARY || "node";
       args = [path.resolve(path.dirname(pkg), bin)];
       if (runner === "jest")
@@ -208,7 +292,8 @@ export async function runTests(
       command: [command, ...args].join(" "),
     });
     const proc = await runProcess(command, args, {
-      cwd: root,
+      cwd,
+      keepTail: runner !== "go",
       env,
       signal,
       timeoutMs,
@@ -223,10 +308,16 @@ export async function runTests(
       reportError = "";
     if (!parser && !proc.cancelled) {
       try {
-        assert((await stat(output)).size < 8_000_000, "Test report too large");
+        assert(
+          (await stat(output)).size < 64_000_000,
+          "결과 보고서가 64 MB를 넘습니다.",
+        );
         cases = parseJS(JSON.parse(await readFile(output, "utf8")), root);
       } catch (e) {
-        reportError = `No usable test report: ${e.message}`;
+        reportError =
+          e.code === "ENOENT"
+            ? "테스트 결과 보고서가 생성되지 않았습니다. 로그를 확인하세요."
+            : `테스트 결과를 읽을 수 없습니다: ${e.message}`;
       }
     }
     if (proc.cancelled)
@@ -248,12 +339,14 @@ export async function runTests(
       exitCode: proc.code,
       log: (proc.stderr + "\n" + (parser ? "" : proc.stdout)).slice(-100000),
       error:
-        proc.error ||
+        (proc.error === "timed out"
+          ? `테스트 제한 시간(${Math.round(timeoutMs / 1000)}초)을 넘어 중단했습니다.`
+          : proc.error && "테스트 로그가 8 MB를 넘어 중단했습니다.") ||
         reportError ||
         (proc.code !== 0
-          ? "Test runner exited unsuccessfully"
+          ? "테스트가 실패로 종료되었습니다."
           : !cases.length
-            ? "No tests found"
+            ? "실행된 테스트가 없습니다."
             : null),
       command: [command, ...args].join(" "),
     };
@@ -271,7 +364,7 @@ export async function runTests(
           ).total;
         } catch {
           result.coverageNote =
-            "Coverage report was not produced. Check the project coverage provider.";
+            "커버리지 보고서가 생성되지 않았습니다. 프로젝트의 coverage provider를 확인하세요.";
         }
     }
     onUpdate(result);

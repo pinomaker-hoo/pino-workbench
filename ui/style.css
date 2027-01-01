@@ -214,8 +214,14 @@ details summary .name {
   align-items: center;
   padding: 6px 0;
 }
+.secret {
+  flex-wrap: wrap;
+}
 .secret button {
-  margin: 0 0 0 auto;
+  margin: 0;
+}
+.secret .hint {
+  flex: 1;
 }
 .tree-file {
   font-weight: 650 !important;
@@ -260,23 +266,71 @@ details summary .name {
   text-align: left;
   white-space: normal;
 }
-#notice {
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: 10px var(--space-5);
   background: var(--soft);
   border-left: 3px solid var(--accent);
   overflow-wrap: anywhere;
 }
+#notice-text {
+  white-space: pre-wrap;
+  max-height: 160px;
+  overflow: auto;
+}
 #notice.error {
   color: var(--red);
+  background: var(--color-danger-bg);
   border-color: var(--red);
+}
+#workspace-notice {
+  background: var(--color-warning-bg);
+  border-color: var(--amber);
+}
+#project-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#project-summary {
+  flex-wrap: nowrap;
+}
+#project-summary + #project-form:not([hidden]) {
+  margin-top: var(--space-3);
+}
+#project-name {
+  overflow-wrap: anywhere;
 }
 footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
   justify-content: space-between;
   padding: 10px var(--space-5);
   border-top: 1px solid var(--border);
   font-size: 10px;
   color: var(--muted);
+}
+.field {
+  min-width: 0;
+}
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.field-head label {
+  display: block;
+}
+#run-until {
+  margin-left: auto;
+}
+.tree-file .hint {
+  font-weight: 400;
 }
 @media (max-width: 720px) {
   .split {
@@ -296,7 +350,7 @@ footer {
     gap: 6px;
     padding: 10px;
   }
-  .toolbar button {
+  .toolbar > button {
     font-size: var(--text-caption);
     padding: 6px var(--space-2);
   }
@@ -344,6 +398,10 @@ footer {
 }
 
 @media (max-width: 479px) {
+  #api .toolbar > select {
+    flex: 1 1 100%;
+    max-width: none;
+  }
   nav {
     flex-wrap: wrap;
   }

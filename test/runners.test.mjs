@@ -1,10 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, rm, symlink } from "node:fs/promises";
+import {
+  mkdtemp,
+  writeFile,
+  rm,
+  symlink,
+  mkdir,
+  realpath,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runTests, parseJS } from "../src/tests/runner.mjs";
+import { runTests, parseJS, planTargets } from "../src/tests/runner.mjs";
 import { discover, sourceAt } from "../src/tests/explorer.mjs";
 const modules = fileURLToPath(new URL("../node_modules", import.meta.url));
 async function fixture(t) {
@@ -117,4 +124,38 @@ test("JS report normalizes full names, duration and failure details", () => {
     line: 8,
     message: "Expected: 2\nReceived: 1",
   });
+});
+
+test("monorepo: root runs resolve each package's own runner and keep root-relative files", async (t) => {
+  const root = await realpath(await fixture(t));
+  await writeFile(path.join(root, "package.json"), '{"private":true}');
+  for (const name of ["a", "b"]) {
+    const dir = path.join(root, "apps", name);
+    await mkdir(path.join(dir, "src"), { recursive: true });
+    await symlink(
+      modules,
+      path.join(dir, "node_modules"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    await writeFile(
+      path.join(dir, "package.json"),
+      '{"type":"module","devDependencies":{"vitest":"*"}}',
+    );
+    await writeFile(
+      path.join(dir, "src/x.test.js"),
+      `import {it,expect} from 'vitest';it('${name}',()=>expect(1).toBe(1));`,
+    );
+  }
+  const plan = await planTargets(root, "vitest");
+  assert.deepEqual(
+    plan.map((p) => path.relative(root, p.cwd).split(path.sep).join("/")),
+    ["apps/a", "apps/b"],
+  );
+  const [target] = await planTargets(root, "vitest", [
+    { file: "apps/b/src/x.test.js" },
+  ]);
+  const result = await runTests(root, "vitest", target);
+  assert.equal(result.state, "passed", JSON.stringify(result));
+  assert.equal(result.cases[0].file, "apps/b/src/x.test.js");
+  await assert.rejects(runTests(root, "vitest"), /설치되어 있지 않습니다/);
 });

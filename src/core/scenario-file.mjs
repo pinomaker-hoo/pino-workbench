@@ -41,11 +41,19 @@ export function parseScenario(text) {
     new TextEncoder().encode(text).length <= 2_000_000,
     "최대 2 MB까지 가져올 수 있습니다.",
   );
-  const file = JSON.parse(text);
+  let file;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    throw new Error("JSON 파일이 아니거나 내용이 손상되었습니다.");
+  }
   assert(
-    record(file) && file.format === "pino-scenario" && file.version === 1,
+    record(file) &&
+      ["pino-scenario", "pino-report"].includes(file.format) &&
+      file.version === 1,
     "Pino 시나리오 파일(version 1)을 선택하세요. 전체 컬렉션은 컬렉션 가져오기를 사용하세요.",
   );
+  assert(file.scenario, "이 결과 파일에는 시나리오가 포함되어 있지 않습니다.");
   return validateScenario(file.scenario);
 }
 
@@ -65,7 +73,7 @@ export function appendScenario(collection, scenario, newId) {
   return validateCollection(next);
 }
 
-export function scenarioFilename(name) {
+export function scenarioFilename(name, suffix = "scenario.json") {
   const safe = name
     .normalize("NFC")
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
@@ -73,5 +81,5 @@ export function scenarioFilename(name) {
     .trim()
     .slice(0, 60)
     .replace(/[. ]+$/g, "");
-  return `pino-${safe || "scenario"}.scenario.json`;
+  return `pino-${safe || "scenario"}.${suffix}`;
 }

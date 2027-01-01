@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "pino-workbench",
   "name": "Pino Workbench",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local API requests, chained scenarios, environments and a visual Jest, Vitest and Go test explorer.",
   "engines": { "orca": ">=1.4.274" },
   "pluginApi": 1,

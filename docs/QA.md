@@ -45,3 +45,21 @@ Orca secrets, masked captured/secret values, discovered a test file and executed
 The fixture secret and temporary project were removed, and the prior project was restored.
 `npm run test:orca` reproduces this check after the package has been explicitly approved and loaded.
 `plugin check` validates the manifest but does not render HTML panels; the shot supplies that evidence.
+
+## 0.4.0 — 2027-01-01
+
+Automated on macOS: real HTTP, Git worktrees, Jest, Vitest, Go and Chromium; the Orca host boundary is mocked in UI tests.
+
+| Case       | Behavior                                                                                          | Verification             |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------------------------ |
+| PROJECT-01 | Removed worktree falls back to the focused workspace; switching is offered, never automatic       | Worker + Chromium        |
+| STORE-02   | Collections beyond one request are chunked; a stale panel cannot save into another worktree       | Worker integration       |
+| SECRET-02  | Sharing across worktrees; a forged `.git` file is refused                                         | Real Git + worker        |
+| API-05     | Run up to a request; short IDs stay readable, credentials and numeric secrets are masked          | Real HTTP + Chromium     |
+| EXPORT-01  | Scenario + results as JSON/Markdown, re-import, no secrets or absolute project paths              | Unit + worker + Chromium |
+| TEST-06    | Monorepo root runs each package's runner; discovery is paged                                      | Actual Vitest + worker   |
+| UI-04      | Table/JSON editing keeps invalid drafts; reopened panel reattaches; an expired run unlocks the UI | Chromium                 |
+
+Real Orca 1.4.281 on macOS: `npm run test:orca` passed (API chain, encrypted secret, masked export, discovery, Jest), and
+`plugin shot` showed the 0.4.0 panel and its workspace-switch banner with `errors: []`. The native save dialog and
+Windows GUI were not exercised.

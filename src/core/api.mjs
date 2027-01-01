@@ -5,6 +5,8 @@ import {
   jsonPath,
   redact,
   redactObject,
+  isSensitiveName,
+  shouldMaskCapture,
 } from "./model.mjs";
 export async function runScenario(
   scenario,
@@ -19,7 +21,7 @@ export async function runScenario(
     const started = performance.now();
     const result = {
       index,
-      name: step.name || `Request ${index + 1}`,
+      name: step.name || `요청 ${index + 1}`,
       state: "running",
       checks: [],
     };
@@ -35,8 +37,13 @@ export async function runScenario(
         ["http:", "https:"].includes(url.protocol) &&
           !url.username &&
           !url.password,
-        "Only HTTP(S) URLs without embedded credentials are allowed",
+        "계정 정보가 없는 HTTP(S) URL만 사용할 수 있습니다.",
       );
+      const shown = new URL(url);
+      for (const key of [...shown.searchParams.keys()])
+        if (isSensitiveName(key)) shown.searchParams.set(key, "REDACTED");
+      result.method = step.method;
+      result.url = shown.href;
       const headers = Object.fromEntries(
         Object.entries(step.headers ?? {}).map(([k, v]) => [
           k,
@@ -67,7 +74,7 @@ export async function runScenario(
             const { done, value } = await reader.read();
             if (done) break;
             bytes += value.length;
-            assert(bytes <= 1_048_576, "Response exceeds 1 MB");
+            assert(bytes <= 1_048_576, "응답이 1 MB를 넘습니다.");
             chunks.push(Buffer.from(value));
           }
         } finally {
@@ -79,16 +86,23 @@ export async function runScenario(
       try {
         json = JSON.parse(text);
       } catch {}
-      const staged = {};
+      const staged = {},
+        masked = new Set();
       for (const [name, path] of Object.entries(step.captures ?? {})) {
         const v = jsonPath(json, path);
-        assert(v !== undefined, `Capture not found: ${path}`);
+        assert(
+          v !== undefined,
+          `응답에서 추출할 값을 찾을 수 없습니다: ${path}`,
+        );
         assert(
           ["string", "number", "boolean"].includes(typeof v),
-          `Capture ${name} must be scalar`,
+          `추출값 ${name}은(는) 문자열·숫자·불리언이어야 합니다.`,
         );
         staged[name] = String(v);
-        secrets.push(String(v));
+        if (shouldMaskCapture(name, path, v, step.captureMasks?.[name])) {
+          masked.add(name);
+          secrets.push(String(v));
+        }
       }
       result.status = response.status;
       result.bytes = bytes;
@@ -121,7 +135,7 @@ export async function runScenario(
         result.checks.push({
           label:
             check.type === "status"
-              ? "HTTP status"
+              ? "HTTP 상태"
               : `${check.type} ${check.path}`,
           op,
           pass,
@@ -131,7 +145,10 @@ export async function runScenario(
       }
       result.body = redact(text, secrets).slice(0, 16000);
       result.bodyTruncated = text.length > 16000;
-      result.captured = Object.keys(staged);
+      result.captured = Object.entries(staged).map(([name, value]) => ({
+        name,
+        value: masked.has(name) ? null : value.slice(0, 500),
+      }));
       result.state = (
         result.checks.length
           ? result.checks.every((c) => c.pass)
@@ -144,7 +161,7 @@ export async function runScenario(
       result.state = signal?.aborted ? "cancelled" : "failed";
       result.error = redact(
         controller.signal.aborted && !signal?.aborted
-          ? "Request timed out"
+          ? "요청 제한 시간을 초과했습니다."
           : error.message,
         secrets,
       );
@@ -157,6 +174,13 @@ export async function runScenario(
     const safe = redactObject(result, secrets);
     for (const check of safe.checks) {
       for (const key of ["actual", "expected"]) {
+        // redactObject only sees strings; a numeric secret must not leak here.
+        if (
+          typeof check[key] === "number" &&
+          check.label !== "HTTP 상태" &&
+          secrets.includes(String(check[key]))
+        )
+          check[key] = "[REDACTED]";
         const text = JSON.stringify(check[key]);
         if (text?.length > 2000)
           check[key] = text.slice(0, 2000) + "… [preview truncated]";
